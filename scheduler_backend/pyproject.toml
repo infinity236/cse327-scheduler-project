@@ -1,0 +1,14 @@
+[project]
+name = "scheduler-backend"
+version = "0.1.0"
+description = "Class Schedule Management System Backend"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=5.0",
+    "djangorestframework",
+    "django-cors-headers",
+    "djangorestframework-simplejwt",
+    "python-dotenv",
+    "django-filter>=25.2",
+]
