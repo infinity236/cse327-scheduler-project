@@ -4,8 +4,9 @@ from .views import (
     DashboardStatsView, DepartmentViewSet, ChangeRequestViewSet,
     InstructorViewSet, RoomViewSet, CourseViewSet, SectionViewSet,
     TimeslotViewSet, ScheduleEntryViewSet,
-    OTPLoginView, OTPVerifyView, InstructorWeeklyRoutineView
+    OTPLoginView, OTPVerifyView, InstructorWeeklyRoutineView, AutoScheduleView, CommitScheduleView
 )
+
 
 router = DefaultRouter()
 router.register(r'departments', DepartmentViewSet)
@@ -23,4 +24,6 @@ urlpatterns = [
     path('auth/otp-login/', OTPLoginView.as_view(), name='otp-login'),
     path('auth/otp-verify/', OTPVerifyView.as_view(), name='otp-verify'),
     path('instructor/routine/', InstructorWeeklyRoutineView.as_view(), name='instructor-routine'),
+    path('generate-schedule/', AutoScheduleView.as_view(), name='generate-schedule'),
+    path('commit-schedule/', CommitScheduleView.as_view(), name='commit-schedule'),
 ]

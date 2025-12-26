@@ -5,37 +5,75 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('scheduler', '0007_instructor_expertise_alter_changerequest_id_and_more'),
+        ("scheduler", "0007_instructor_expertise_alter_changerequest_id_and_more"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='instructor',
-            name='initial',
+            model_name="instructor",
+            name="initial",
             field=models.CharField(blank=True, max_length=10, null=True),
         ),
         migrations.AddField(
-            model_name='instructor',
-            name='preferred_timeslots',
-            field=models.ManyToManyField(blank=True, related_name='preferred_by_instructors', to='scheduler.timeslot'),
+            model_name="instructor",
+            name="preferred_timeslots",
+            field=models.ManyToManyField(
+                blank=True,
+                related_name="preferred_by_instructors",
+                to="scheduler.timeslot",
+            ),
         ),
         migrations.AlterField(
-            model_name='timeslot',
-            name='day_pattern',
-            field=models.CharField(choices=[('ST', 'Sunday-Tuesday'), ('MW', 'Monday-Wednesday'), ('RA', 'Thursday-Saturday'), ('S', 'Sunday'), ('M', 'Monday'), ('T', 'Tuesday'), ('W', 'Wednesday'), ('R', 'Thursday'), ('F', 'Friday'), ('A', 'Saturday')], max_length=2),
+            model_name="timeslot",
+            name="day_pattern",
+            field=models.CharField(
+                choices=[
+                    ("ST", "Sunday-Tuesday"),
+                    ("MW", "Monday-Wednesday"),
+                    ("RA", "Thursday-Saturday"),
+                    ("S", "Sunday"),
+                    ("M", "Monday"),
+                    ("T", "Tuesday"),
+                    ("W", "Wednesday"),
+                    ("R", "Thursday"),
+                    ("F", "Friday"),
+                    ("A", "Saturday"),
+                ],
+                max_length=2,
+            ),
         ),
         migrations.CreateModel(
-            name='InstructorCoursePreference',
+            name="InstructorCoursePreference",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('preferred_sections', models.IntegerField(default=1)),
-                ('course', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='scheduler.course')),
-                ('instructor', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='course_preferences', to='scheduler.instructor')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("number_of_sections_to_take", models.IntegerField(default=1)),
+                (
+                    "course",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="scheduler.course",
+                    ),
+                ),
+                (
+                    "instructor",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="course_preferences",
+                        to="scheduler.instructor",
+                    ),
+                ),
             ],
             options={
-                'unique_together': {('instructor', 'course')},
+                "unique_together": {("instructor", "course")},
             },
         ),
     ]

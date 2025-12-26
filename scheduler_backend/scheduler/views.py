@@ -25,6 +25,7 @@ from .models import (
     Course,
     Department,
     Instructor,
+    InstructorCoursePreference,
     OTPToken,
     Room,
     ScheduleEntry,
@@ -42,6 +43,7 @@ from .serializers import (
     SectionSerializer,
     TimeslotSerializer,
 )
+from .utils.scheduler_algo import ConstraintSolver, SchedulerInput
 
 
 class MyTokenObtainPairView(TokenObtainPairView):
@@ -511,3 +513,252 @@ class DashboardStatsView(APIView):
             )
 
         return Response({"error": "Invalid action"}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class AutoScheduleView(APIView):
+    permission_classes = [permissions.IsAdminUser]
+
+    def post(self, request):
+        # 0. Get filters from request
+        course_ids = request.data.get("course_ids", [])
+        room_ids = request.data.get("room_ids", [])
+
+        # 1. Fetch all data needed for the scheduler
+        sections = Section.objects.select_related("course", "course__department").all()
+        instructors = Instructor.objects.prefetch_related(
+            "expertise", "preferred_timeslots"
+        ).all()
+        rooms = Room.objects.all()
+        timeslots = Timeslot.objects.all()
+
+        # Apply filters if provided
+        if course_ids:
+            # Only work with selected courses
+            courses = Course.objects.filter(id__in=course_ids)
+        else:
+            courses = Course.objects.all()
+
+        if room_ids:
+            rooms = rooms.filter(id__in=room_ids)
+
+        # 2. Format data for `SchedulerInput`
+        # First, calculate how many sections we need for each course based on instructor preferences
+        course_section_demand = {}  # course_id -> total sections needed
+        
+        # Get all instructor preferences to calculate demand (including LAB courses)
+        all_preferences = InstructorCoursePreference.objects.select_related('course', 'instructor')
+        for pref in all_preferences:
+            if pref.course.id in [c.id for c in courses]:
+                # Sum up all sections requested by all instructors for this course
+                course_section_demand[pref.course.id] = course_section_demand.get(pref.course.id, 0) + pref.number_of_sections_to_take
+
+        # Expand courses to sections based on demand
+        sections_data = []
+        section_counter = 0
+        virtual_section_map = {}  # id -> {course_id, section_number, etc}
+
+        for course in courses:
+            # Use demand from preferences, fall back to target_sections, then default to 1
+            # This works for both THEORY and LAB courses
+            demand = course_section_demand.get(course.id, 0)
+            if demand == 0:
+                demand = course.target_sections if course.target_sections > 0 else 1
+            
+            # Debug: Log course processing
+            print(f"Processing {course.course_code} ({course.course_type}): {demand} sections needed")
+            
+            # Create sections for this course (whether THEORY or LAB)
+            for i in range(1, demand + 1):
+                section_counter += 1
+                s_id = section_counter
+                sections_data.append(
+                    {
+                        "id": s_id,
+                        "course_id": course.id,
+                        "course_type": course.course_type,
+                        "department_id": course.department_id,
+                        "section_number": i,
+                        "course_code": course.course_code,
+                    }
+                )
+                virtual_section_map[s_id] = {
+                    "course_id": course.id,
+                    "section_number": i,
+                }
+
+        instructors_data = []
+        course_preferences = {}
+        for i in instructors:
+            instructors_data.append(
+                {
+                    "id": i.id,
+                    "expertise": list(i.expertise.values_list("id", flat=True)),
+                    "preferred_timeslots": list(
+                        i.preferred_timeslots.values_list("id", flat=True)
+                    ),
+                    # 'max_load': i.max_load # Assuming max_load field exists or default
+                }
+            )
+
+            # Fetch course preferences
+            prefs = InstructorCoursePreference.objects.filter(instructor=i)
+            course_preferences[i.id] = {
+                p.course.id: p.number_of_sections_to_take for p in prefs
+            }
+
+        rooms_data = [
+            {"id": r.id, "type": r.room_type, "capacity": r.capacity} for r in rooms
+        ]
+        
+        # Debug: Log room availability by type
+        theory_rooms = sum(1 for r in rooms_data if r["type"] == "THEORY")
+        lab_rooms = sum(1 for r in rooms_data if r["type"] == "LAB")
+        print(f"Available rooms - THEORY: {theory_rooms}, LAB: {lab_rooms}")
+        
+        timeslots_data = [
+            {"id": t.id, "code": t.code, "day_pattern": t.day_pattern}
+            for t in timeslots
+        ]
+
+        input_data = SchedulerInput(
+            sections=sections_data,
+            instructors=instructors_data,
+            rooms=rooms_data,
+            timeslots=timeslots_data,
+            course_preferences=course_preferences,
+        )
+
+        # 3. Run Solver
+        print(f"Solving for {len(sections_data)} sections across {len(courses)} courses")
+        solver = ConstraintSolver(input_data)
+        success, assignments, messages = solver.solve()
+        print(f"Solver completed: {len(assignments)} assignments made")
+
+        if not success:
+            return Response(
+                {
+                    "success": False,
+                    "message": "Scheduling failed due to constraints.",
+                    "errors": messages,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # 4. Serialize result for preview
+        # Create lookups for fast access
+        course_map = {c.id: c for c in courses}
+        instructor_map = {i.id: i for i in instructors}
+        room_map = {r.id: r for r in rooms}
+        timeslot_map = {t.id: t for t in timeslots}
+
+        preview_schedule = []
+
+        # Track which virtual sections got assigned
+        assigned_section_ids = set()
+
+        for assign in assignments:
+            # Virtul Section lookup
+            v_sec = virtual_section_map[assign.section_id]
+            course = course_map[v_sec["course_id"]]
+            instr = instructor_map[assign.instructor_id]
+            room = room_map[assign.room_id]
+            ts = timeslot_map[assign.timeslot_id]
+
+            preview_schedule.append(
+                {
+                    # We return expanded info to reconstruct on commit
+                    "course_id": course.id,
+                    "section_number": v_sec["section_number"],
+                    "section_id": assign.section_id,  # Virtual ID
+                    "section_str": f"{course.course_code} - Sec {v_sec['section_number']}",
+                    "instructor_id": assign.instructor_id,
+                    "instructor_name": instr.name or instr.initial or "Unknown",
+                    "room_id": assign.room_id,
+                    "room_number": f"{room.room_number} ({room.building})",
+                    "timeslot_id": assign.timeslot_id,
+                    "timeslot_code": ts.code,
+                }
+            )
+            assigned_section_ids.add(assign.section_id)
+
+        # Add unassigned sections
+        for vid, v_data in virtual_section_map.items():
+            if vid not in assigned_section_ids:
+                course = course_map[v_data["course_id"]]
+                preview_schedule.append(
+                    {
+                        "course_id": course.id,
+                        "section_number": v_data["section_number"],
+                        "section_id": vid,
+                        "section_str": f"{course.course_code} - Sec {v_data['section_number']}",
+                        "instructor_id": None,
+                        "instructor_name": "Unassigned",
+                        "room_id": None,
+                        "room_number": "Unassigned",
+                        "timeslot_id": None,
+                        "timeslot_code": "Unassigned",
+                    }
+                )
+
+        # Sort so it looks nice in table
+        preview_schedule.sort(key=lambda x: x["section_str"])
+
+        return Response(
+            {
+                "success": True,
+                "message": messages[0] if messages else "Schedule generated.",
+                "schedule": preview_schedule,
+                "stats": {
+                    "total_assigned": len(assignments),
+                    "unassigned": len(virtual_section_map) - len(assignments),
+                },
+            }
+        )
+
+
+class CommitScheduleView(APIView):
+    permission_classes = [permissions.IsAdminUser]
+    
+    def post(self, request):
+        """Save the generated schedule to database."""
+        schedule_data = request.data.get("schedule", [])
+
+        # 1. Clear existing Schedule Entries AND Sections (since we re-generated them)
+        # This is a full reset/rebirth of the schedule
+        ScheduleEntry.objects.all().delete()
+        Section.objects.all().delete()
+
+        created_count = 0
+        errors = []
+
+        for entry in schedule_data:
+            try:
+                # Skip unassigned entries
+                if not entry.get("instructor_id") or not entry.get("room_id") or not entry.get("timeslot_id"):
+                    continue
+                
+                # 2. Re-create Section
+                # We try get_or_create to be safe if client sends duplicates or partials
+                section, _ = Section.objects.get_or_create(
+                    course_id=entry["course_id"], section_number=entry["section_number"]
+                )
+
+                # 3. Create Schedule Entry
+                ScheduleEntry.objects.create(
+                    section=section,
+                    instructor_id=entry["instructor_id"],
+                    room_id=entry["room_id"],
+                    timeslot_id=entry["timeslot_id"],
+                )
+                created_count += 1
+            except Exception as e:
+                errors.append(
+                    f"Failed to save section {entry.get('section_str')}: {str(e)}"
+                )
+
+        return Response(
+            {
+                "message": f"Committed {created_count} entries. System is now using the new schedule.",
+                "errors": errors,
+            }
+        )

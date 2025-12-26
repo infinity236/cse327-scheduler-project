@@ -85,13 +85,13 @@ class InstructorCoursePreference(models.Model):
         Instructor, on_delete=models.CASCADE, related_name="course_preferences"
     )
     course = models.ForeignKey(Course, on_delete=models.CASCADE)
-    preferred_sections = models.IntegerField(default=1)
+    number_of_sections_to_take = models.IntegerField(default=1)
 
     class Meta:
         unique_together = ("instructor", "course")
 
     def __str__(self):
-        return f"{self.instructor.initial} - {self.course.course_code} ({self.preferred_sections} sections)"
+        return f"{self.instructor.initial} - {self.course.course_code} ({self.number_of_sections_to_take} sections)"
 
 
 class Section(models.Model):
@@ -109,7 +109,7 @@ class Section(models.Model):
 
 class Timeslot(models.Model):
     code = models.CharField(max_length=20, unique=True)  # e.g., ST1 or ST-08:00
-    day_pattern = models.CharField(max_length=10) # Flexible: S, T, ST, MWR, etc.
+    day_pattern = models.CharField(max_length=10)  # Flexible: S, T, ST, MWR, etc.
     start_time = models.TimeField()
     end_time = models.TimeField()
 
