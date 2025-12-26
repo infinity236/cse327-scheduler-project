@@ -1,6 +1,4 @@
 import random
-import threading
-import uuid
 from datetime import timedelta
 
 from django.conf import settings
@@ -13,6 +11,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
+
 
 class IsAdminOrReadOnly(permissions.BasePermission):
     def has_permission(self, request, view):
@@ -117,21 +116,26 @@ class TimeslotViewSet(viewsets.ModelViewSet):
 
     @action(detail=False, methods=["post"])
     def bulk_create(self, request):
-        days = request.data.get("days", [])  # list of strings: ["ST", "MW", "RA"] or custom ["S", "T"]
+        days = request.data.get(
+            "days", []
+        )  # list of strings: ["ST", "MW", "RA"] or custom ["S", "T"]
         start_time_str = request.data.get("start_time")
         end_time_limit_str = request.data.get("end_time")
         duration_mins = int(request.data.get("duration", 90))
         gap_mins = int(request.data.get("gap", 10))
 
         if not days or not start_time_str or not end_time_limit_str:
-            return Response({"error": "Missing required fields"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": "Missing required fields"}, status=status.HTTP_400_BAD_REQUEST
+            )
 
         import datetime
+
         from django.db import IntegrityError
 
         start_time = datetime.datetime.strptime(start_time_str, "%H:%M").time()
         end_time_limit = datetime.datetime.strptime(end_time_limit_str, "%H:%M").time()
-        
+
         created_slots = []
         errors = []
 
@@ -141,27 +145,28 @@ class TimeslotViewSet(viewsets.ModelViewSet):
 
             while current_time + datetime.timedelta(minutes=duration_mins) <= limit_dt:
                 slot_start = current_time.time()
-                slot_end = (current_time + datetime.timedelta(minutes=duration_mins)).time()
-                
+                slot_end = (
+                    current_time + datetime.timedelta(minutes=duration_mins)
+                ).time()
+
                 code = f"{pattern}-{slot_start.strftime('%H:%M')}"
-                
+
                 try:
                     slot = Timeslot.objects.create(
                         code=code,
                         day_pattern=pattern,
                         start_time=slot_start,
-                        end_time=slot_end
+                        end_time=slot_end,
                     )
                     created_slots.append(TimeslotSerializer(slot).data)
                 except IntegrityError:
                     errors.append(f"Slot {code} already exists.")
-                
+
                 current_time += datetime.timedelta(minutes=duration_mins + gap_mins)
 
-        return Response({
-            "created": created_slots,
-            "errors": errors
-        }, status=status.HTTP_201_CREATED)
+        return Response(
+            {"created": created_slots, "errors": errors}, status=status.HTTP_201_CREATED
+        )
 
 
 class ScheduleEntryViewSet(viewsets.ModelViewSet):

@@ -13,7 +13,11 @@ export function ThemeSwitcher() {
         <Button
             variant="ghost"
             size="icon"
-            className="rounded-xl w-10 h-10 bg-slate-900/40 border border-slate-800/60 text-slate-400 hover:text-white transition-all overflow-hidden relative"
+            className={`rounded-xl w-10 h-10 transition-all overflow-hidden relative ${
+                theme === "dark"
+                    ? "bg-slate-900/40 border border-slate-800/60 text-slate-400 hover:text-white"
+                    : "bg-white/40 border border-slate-200/60 text-slate-600 hover:text-black"
+            }`}
             onClick={() => setTheme(theme === "light" ? "dark" : "light")}
         >
             <div className="relative w-full h-full flex items-center justify-center">
