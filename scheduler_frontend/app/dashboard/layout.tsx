@@ -2,7 +2,7 @@
 
 import { useAuth } from '@/context/AuthContext';
 import { Sidebar } from '@/components/Sidebar';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -11,14 +11,32 @@ export default function DashboardLayout({
 }: {
     children: React.ReactNode;
 }) {
+    const pathname = usePathname();
     const { user, isLoading } = useAuth();
     const router = useRouter();
 
     useEffect(() => {
         if (!isLoading && !user) {
             router.push('/login');
+            return;
         }
-    }, [user, isLoading, router]);
+
+        if (!isLoading && user && !user.is_admin) {
+            const adminOnlyPaths = [
+                '/dashboard/departments',
+                '/dashboard/schedules',
+                '/dashboard/courses',
+                '/dashboard/instructors',
+                '/dashboard/rooms',
+                '/dashboard/timeslots',
+                '/dashboard/auto-schedule'
+            ];
+
+            if (adminOnlyPaths.some(path => pathname.startsWith(path))) {
+                router.push('/dashboard');
+            }
+        }
+    }, [user, isLoading, router, pathname]);
 
     if (isLoading) {
         return (

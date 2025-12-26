@@ -10,9 +10,11 @@ import {
     MapPin,
     Calendar,
     LogOut,
-    Clock,
     Settings,
-    Layers
+    Layers,
+    ClipboardList,
+    Clock9,
+    Cpu
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
@@ -20,17 +22,27 @@ import { ThemeSwitcher } from '@/components/theme-switcher';
 
 export function Sidebar() {
     const pathname = usePathname();
-    const { logout } = useAuth();
+    const { logout, user } = useAuth();
 
-    const navItems = [
+    const adminItems = [
         { name: 'Dashboard', icon: LayoutDashboard, href: '/dashboard' },
         { name: 'Departments', icon: Layers, href: '/dashboard/departments' },
         { name: 'Schedules', icon: Calendar, href: '/dashboard/schedules' },
         { name: 'Courses', icon: BookOpen, href: '/dashboard/courses' },
         { name: 'Instructors', icon: Users, href: '/dashboard/instructors' },
         { name: 'Rooms', icon: MapPin, href: '/dashboard/rooms' },
-        { name: 'Timeslots', icon: Clock, href: '/dashboard/timeslots' },
+        { name: 'Timeslots', icon: Clock9, href: '/dashboard/timeslots' },
+        { name: 'Requests', icon: ClipboardList, href: '/dashboard/requests' },
     ];
+
+    const instructorItems = [
+        { name: 'Dashboard', icon: LayoutDashboard, href: '/dashboard' },
+        { name: 'My Routine', icon: Calendar, href: '/dashboard/routine' },
+        { name: 'Preferences', icon: Settings, href: '/dashboard/preferences' },
+        { name: 'Change Requests', icon: ClipboardList, href: '/dashboard/requests' },
+    ];
+
+    const navItems = user?.is_admin ? adminItems : instructorItems;
 
     return (
         <aside className="w-64 h-screen glass border-r border-border/50 flex flex-col fixed left-0 top-0 z-20">

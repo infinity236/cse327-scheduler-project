@@ -6,6 +6,8 @@ import api from '@/lib/api';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Search, Layers, Trash2, Edit, X, Check, Hash } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { EmptyState } from '@/components/empty-state';
+import { DeleteConfirmModal } from '@/components/delete-confirm-modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -23,7 +25,10 @@ export default function DepartmentsPage() {
     const totalCount = data?.count || 0;
 
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [editingDept, setEditingDept] = useState<any>(null);
+    const [deptToDelete, setDeptToDelete] = useState<any>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
     const [formData, setFormData] = useState({ name: '', code: '' });
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -49,14 +54,18 @@ export default function DepartmentsPage() {
         setIsModalOpen(true);
     };
 
-    const handleDelete = async (id: number) => {
-        if (confirm('Delete this department? This may affect linked instructors and courses.')) {
-            try {
-                await api.delete(`departments/${id}/`);
-                mutate();
-            } catch (error) {
-                console.error('Failed to delete department', error);
-            }
+    const handleDelete = async () => {
+        if (!deptToDelete) return;
+        setIsDeleting(true);
+        try {
+            await api.delete(`departments/${deptToDelete.id}/`);
+            setIsDeleteModalOpen(false);
+            setDeptToDelete(null);
+            mutate();
+        } catch (error) {
+            console.error('Failed to delete department', error);
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -123,21 +132,21 @@ export default function DepartmentsPage() {
                                     <TableCell className="text-right">
                                         <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-all px-4">
                                             <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={() => handleEdit(dept)}><Edit className="w-4 h-4" /></Button>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-red-500" onClick={() => handleDelete(dept.id)}><Trash2 className="w-4 h-4" /></Button>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-red-500" onClick={() => {
+                                                setDeptToDelete(dept);
+                                                setIsDeleteModalOpen(true);
+                                            }}><Trash2 className="w-4 h-4" /></Button>
                                         </div>
                                     </TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
                     </Table>
-                    {totalCount > limit && (
-                        <div className="p-6 border-t border-border/40 flex items-center justify-between bg-muted/10">
-                            <p className="text-xs text-muted-foreground font-bold">Showing {departments.length} of {totalCount} departments</p>
-                            <div className="flex gap-2">
-                                <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button>
-                                <Button variant="outline" size="sm" disabled={totalCount <= (page + 1) * limit} onClick={() => setPage(page + 1)}>Next</Button>
-                            </div>
-                        </div>
+                    {!isLoading && departments.length === 0 && (
+                        <EmptyState
+                            icon={Layers}
+                            title="No departments found matching your criteria"
+                        />
                     )}
                 </CardContent>
             </Card>
@@ -172,6 +181,14 @@ export default function DepartmentsPage() {
                     </div>
                 )}
             </AnimatePresence>
+            <DeleteConfirmModal
+                isOpen={isDeleteModalOpen}
+                onClose={() => setIsDeleteModalOpen(false)}
+                onConfirm={handleDelete}
+                itemName={deptToDelete ? `${deptToDelete.name} (${deptToDelete.code})` : ''}
+                isLoading={isDeleting}
+                description="This will delete the department and may affect linked instructors and courses."
+            />
         </div>
     );
 }

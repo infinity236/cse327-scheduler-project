@@ -6,6 +6,8 @@ import api from '@/lib/api';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Search, MapPin, Trash2, Edit, X, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { EmptyState } from '@/components/empty-state';
+import { DeleteConfirmModal } from '@/components/delete-confirm-modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -25,6 +27,9 @@ export default function RoomsPage() {
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [editingRoom, setEditingRoom] = useState<any>(null);
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+    const [roomToDelete, setRoomToDelete] = useState<any>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
     const [formData, setFormData] = useState({ room_number: '', building: '', capacity: 40, room_type: 'THEORY' });
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -55,14 +60,18 @@ export default function RoomsPage() {
         setIsModalOpen(true);
     };
 
-    const handleDelete = async (id: number) => {
-        if (confirm('Are you sure you want to delete this room?')) {
-            try {
-                await api.delete(`rooms/${id}/`);
-                mutate();
-            } catch (error) {
-                console.error('Failed to delete room', error);
-            }
+    const handleDelete = async () => {
+        if (!roomToDelete) return;
+        setIsDeleting(true);
+        try {
+            await api.delete(`rooms/${roomToDelete.id}/`);
+            setIsDeleteModalOpen(false);
+            setRoomToDelete(null);
+            mutate();
+        } catch (error) {
+            console.error('Failed to delete room', error);
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -111,7 +120,11 @@ export default function RoomsPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {filteredRooms?.map((room: any) => (
+                            {isLoading ? (
+                                <TableRow>
+                                    <TableCell colSpan={5} className="py-12 text-center text-muted-foreground font-black uppercase tracking-widest text-[10px]">Synchronizing hardware...</TableCell>
+                                </TableRow>
+                            ) : rooms.map((room: any) => (
                                 <TableRow key={room.id} className="group hover:bg-muted/40 transition-colors border-border/40">
                                     <TableCell>
                                         <div className="flex items-center gap-3 py-1">
@@ -137,35 +150,21 @@ export default function RoomsPage() {
                                     <TableCell className="text-right">
                                         <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-all">
                                             <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={() => handleEdit(room)}><Edit className="w-4 h-4" /></Button>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-red-500" onClick={() => handleDelete(room.id)}><Trash2 className="w-4 h-4" /></Button>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-red-500" onClick={() => {
+                                                setRoomToDelete(room);
+                                                setIsDeleteModalOpen(true);
+                                            }}><Trash2 className="w-4 h-4" /></Button>
                                         </div>
                                     </TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>
                     </Table>
-                    {totalCount > limit && (
-                        <div className="p-4 border-t border-border/40 flex items-center justify-between bg-muted/10">
-                            <p className="text-xs text-muted-foreground font-bold">Showing {rooms.length} of {totalCount} rooms</p>
-                            <div className="flex gap-2">
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={page === 0}
-                                    onClick={() => setPage(page - 1)}
-                                >
-                                    Previous
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    disabled={totalCount <= (page + 1) * limit}
-                                    onClick={() => setPage(page + 1)}
-                                >
-                                    Next
-                                </Button>
-                            </div>
-                        </div>
+                    {!isLoading && rooms.length === 0 && (
+                        <EmptyState
+                            icon={MapPin}
+                            title="No rooms recorded in the system"
+                        />
                     )}
                 </CardContent>
             </Card>
@@ -202,14 +201,14 @@ export default function RoomsPage() {
                                         </div>
 
                                         <div className="space-y-4 p-3 rounded-2xl bg-primary/5 border border-primary/10">
-                                        
+
                                             <label className="text-[10px] font-black uppercase tracking-[0.2em] text-primary/60 ml-1 ">Room Classification</label>
                                             <div className="grid grid-cols-2 gap-4">
                                                 <button
                                                     type="button"
                                                     onClick={() => setFormData({ ...formData, room_type: 'THEORY' })}
                                                     className={cn(
-                                                        "flex items-center justify-center gap-2 p-4 rounded-xl border-2 transition-all font-bold text-sm" ,
+                                                        "flex items-center justify-center gap-2 p-4 rounded-xl border-2 transition-all font-bold text-sm",
                                                         formData.room_type === 'THEORY' ? "bg-primary text-primary-foreground border-primary" : "bg-background text-muted-foreground border-border/50"
                                                     )}
                                                 >
@@ -235,6 +234,14 @@ export default function RoomsPage() {
                     </div>
                 )}
             </AnimatePresence>
-        </div>
+            <DeleteConfirmModal
+                isOpen={isDeleteModalOpen}
+                onClose={() => setIsDeleteModalOpen(false)}
+                onConfirm={handleDelete}
+                itemName={roomToDelete ? `${roomToDelete.building} ${roomToDelete.room_number}` : ''}
+                isLoading={isDeleting}
+                description="This action will permanently remove the room from the system and cannot be undone."
+            />
+        </div >
     );
 }

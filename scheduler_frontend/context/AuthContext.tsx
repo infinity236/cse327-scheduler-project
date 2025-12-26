@@ -7,6 +7,8 @@ import api from '@/lib/api';
 interface AuthContextType {
     user: any;
     login: (credentials: any) => Promise<void>;
+    requestOTP: (email: string) => Promise<void>;
+    verifyOTP: (email: string, otp: string) => Promise<void>;
     logout: () => void;
     isLoading: boolean;
 }
@@ -20,9 +22,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     useEffect(() => {
         const token = localStorage.getItem('token');
-        if (token) {
-            // In a real app, we might fetch user profile here
-            setUser({ token });
+        const userInfo = localStorage.getItem('user_info');
+        if (token && userInfo) {
+            try {
+                setUser(JSON.parse(userInfo));
+            } catch (e) {
+                console.error("Failed to parse user info", e);
+            }
         }
         setIsLoading(false);
     }, []);
@@ -30,10 +36,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const login = async (credentials: any) => {
         try {
             const response = await api.post('token/', credentials);
-            const { access, refresh } = response.data;
+            const { access, refresh, user: backendUser } = response.data;
             localStorage.setItem('token', access);
             localStorage.setItem('refresh_token', refresh);
-            setUser({ token: access });
+            const userObj = { ...backendUser, token: access };
+            setUser(userObj);
+            localStorage.setItem('user_info', JSON.stringify(userObj));
+            router.push('/dashboard');
+        } catch (error) {
+            throw error;
+        }
+    };
+
+    const requestOTP = async (email: string) => {
+        await api.post('auth/otp-login/', { email });
+    };
+
+    const verifyOTP = async (email: string, otp: string) => {
+        try {
+            const response = await api.post('auth/otp-verify/', { email, otp });
+            const { access, refresh, user: userInfo } = response.data;
+            localStorage.setItem('token', access);
+            localStorage.setItem('refresh_token', refresh);
+            setUser(userInfo);
+            localStorage.setItem('user_info', JSON.stringify(userInfo));
             router.push('/dashboard');
         } catch (error) {
             throw error;
@@ -43,12 +69,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const logout = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('refresh_token');
+        localStorage.removeItem('user_info');
         setUser(null);
         router.push('/login');
     };
 
     return (
-        <AuthContext.Provider value={{ user, login, logout, isLoading }}>
+        <AuthContext.Provider value={{ user, login, requestOTP, verifyOTP, logout, isLoading }}>
             {children}
         </AuthContext.Provider>
     );

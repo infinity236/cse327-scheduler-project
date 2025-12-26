@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import useSWR from 'swr';
 import api from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Users,
@@ -17,13 +18,17 @@ import {
     MoreVertical,
     Search,
     X,
-    Command
+    Command,
+    ClipboardList,
+    Calendar,
+    Trash2
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
+import { StatCard } from '@/components/stat-card';
 
 const fetcher = (url: string) => api.get(url).then((res) => res.data);
 
@@ -32,11 +37,14 @@ const iconMap: Record<string, any> = {
     BookOpen,
     MapPin,
     TrendingUp,
-    Layers
+    Layers,
+    ClipboardList,
+    Calendar
 };
 
 export default function DashboardPage() {
-    const { data, error } = useSWR('dashboard-stats/', fetcher);
+    const { data, mutate, error } = useSWR('dashboard-stats/', fetcher); // Added mutate
+    const { user } = useAuth(); // Importing useAuth
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -52,6 +60,17 @@ export default function DashboardPage() {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, []);
 
+    const handleCleanup = async () => {
+        if (confirm('Delete all sections that don\'t have a schedule? This will fix the missing schedule alerts.')) {
+            try {
+                await api.post('dashboard-stats/', { action: 'cleanup_orphans' });
+                mutate();
+            } catch (err) {
+                console.error("Cleanup failed", err);
+            }
+        }
+    };
+
     if (error) return (
         <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
             <AlertCircle className="w-12 h-12 text-red-500" />
@@ -60,69 +79,71 @@ export default function DashboardPage() {
         </div>
     );
 
+    if (!data) return (
+        <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
+            <motion.div
+                animate={{ rotate: 360 }}
+                transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                className="w-10 h-10 border-4 border-primary/20 border-t-primary rounded-full"
+            />
+            <p className="text-muted-foreground animate-pulse font-bold tracking-widest text-[10px] uppercase">Decrypting intelligence data...</p>
+        </div>
+    );
+
     return (
         <div className="space-y-10 animate-in fade-in duration-700">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div>
                     <h1 className="text-4xl font-black tracking-tight text-foreground mb-2">
-                        System <span className="text-premium">Overview</span>
+                        {user?.is_admin ? 'System' : 'My'} <span className="text-premium">Overview</span>
                     </h1>
-                    <p className="text-muted-foreground font-medium">Real-time occupancy metrics and resource allocation.</p>
+                    <p className="text-muted-foreground font-medium">{user?.is_admin ? 'Real-time occupancy metrics and resource allocation.' : 'Overview of your assigned sections and requests.'}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                    <Button
-                        variant="outline"
-                        className="h-12 px-6 rounded-2xl border-border/50 bg-background/50 backdrop-blur-sm font-bold gap-4 group"
-                        onClick={() => setIsSearchOpen(true)}
-                    >
-                        <Search className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                        <span className="text-muted-foreground">Quick Search...</span>
-                        <kbd className="hidden sm:inline-flex h-5 items-center gap-1 rounded border border-border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
-                            <Command className="w-3 h-3" />K
-                        </kbd>
-                    </Button>
-                    <Link href="/dashboard/schedules">
-                        <Button variant="premium" className="h-12 px-6 rounded-2xl font-bold gap-2">
-                            <Plus className="w-4 h-4" />
-                            New Entry
+                    {user?.is_admin && (
+                        <Button
+                            variant="outline"
+                            className="h-12 px-6 rounded-2xl border-border/50 bg-background/50 backdrop-blur-sm font-bold gap-4 group"
+                            onClick={() => setIsSearchOpen(true)}
+                        >
+                            <Search className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                            <span className="text-muted-foreground">Quick Search...</span>
+                            <kbd className="hidden sm:inline-flex h-5 items-center gap-1 rounded border border-border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
+                                <Command className="w-3 h-3" />K
+                            </kbd>
                         </Button>
-                    </Link>
+                    )}
+                    {user?.is_admin && (
+                        <Link href="/dashboard/schedules">
+                            <Button variant="premium" className="h-12 px-6 rounded-2xl font-bold gap-2">
+                                <Plus className="w-4 h-4" />
+                                New Entry
+                            </Button>
+                        </Link>
+                    )}
                 </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
-                {data?.stats.map((stat: any, i: number) => {
-                    const Icon = iconMap[stat.icon] || TrendingUp;
-                    return (
-                        <motion.div
-                            key={stat.name}
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ delay: i * 0.1 }}
-                            className="flex"
-                        >
-                            <Card className="border-border/40 bg-card/30 backdrop-blur-sm hover:border-primary/20 transition-all group w-full flex flex-col justify-between">
-                                <CardContent className="p-6">
-                                    <div className={cn("w-12 h-12 rounded-2xl flex items-center justify-center mb-5 group-hover:scale-110 transition-transform", stat.bg)}>
-                                        <Icon className={cn("w-6 h-6", stat.color)} />
-                                    </div>
-                                    <div>
-                                        <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">{stat.name}</p>
-                                        <h3 className="text-3xl font-black text-foreground">{stat.value}</h3>
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </motion.div>
-                    );
-                })}
+                {data?.stats?.map((stat: any, i: number) => (
+                    <StatCard
+                        key={stat.name}
+                        name={stat.name}
+                        value={stat.value}
+                        icon={iconMap[stat.icon] || TrendingUp}
+                        color={stat.color}
+                        bg={stat.bg}
+                        index={i}
+                    />
+                ))}
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <Card className="lg:col-span-2 border-border/40 bg-card/20 overflow-hidden">
                     <CardHeader className="flex flex-row items-center justify-between border-b border-border/40 pb-6 px-8">
                         <div>
-                            <CardTitle className="text-xl font-black">Recent Scheduling Activity</CardTitle>
-                            <CardDescription>Live feed of academic allocations.</CardDescription>
+                            <CardTitle className="text-xl font-black">{user?.is_admin ? 'Recent Scheduling Activity' : 'My Recent Sections'}</CardTitle>
+                            <CardDescription>{user?.is_admin ? 'Live feed of academic allocations.' : 'Latest sections assigned to you.'}</CardDescription>
                         </div>
                         <Button variant="ghost" size="icon" className="rounded-full h-8 w-8 text-muted-foreground">
                             <MoreVertical className="w-4 h-4" />
@@ -130,7 +151,7 @@ export default function DashboardPage() {
                     </CardHeader>
                     <CardContent className="p-0">
                         <div className="divide-y divide-border/40">
-                            {data?.recent_activity.map((activity: any) => (
+                            {data?.recent_activity?.map((activity: any) => (
                                 <div key={activity.id} className="p-8 flex items-start gap-6 hover:bg-muted/30 transition-colors group">
                                     <div className="w-12 h-12 bg-blue-500/10 rounded-2xl flex items-center justify-center shrink-0 border border-blue-500/10 group-hover:border-blue-500/30 transition-all">
                                         <Clock className="w-5 h-5 text-blue-500" />
@@ -161,7 +182,7 @@ export default function DashboardPage() {
                                     </div>
                                 </div>
                             ))}
-                            {data?.recent_activity.length === 0 && (
+                            {data?.recent_activity?.length === 0 && (
                                 <div className="p-20 text-center">
                                     <p className="text-muted-foreground font-medium">No activity recorded yet.</p>
                                 </div>
@@ -171,13 +192,21 @@ export default function DashboardPage() {
                 </Card>
 
                 <Card className="border-border/40 bg-card/20 overflow-hidden self-start">
-                    <CardHeader className="border-b border-border/40 pb-6 px-8 py-6">
-                        <CardTitle className="text-xl font-black">System Quality Alerts</CardTitle>
-                        <CardDescription>Automated constraint validation checks.</CardDescription>
+                    <CardHeader className="border-b border-border/40 pb-6 px-8 py-6 flex flex-row items-center justify-between">
+                        <div>
+                            <CardTitle className="text-xl font-black">System Quality Alerts</CardTitle>
+                            <CardDescription>Automated constraint validation checks.</CardDescription>
+                        </div>
+                        {data?.alerts.length > 0 && user?.is_admin && (
+                            <Button variant="ghost" size="sm" onClick={handleCleanup} className="text-destructive hover:bg-destructive/10 font-bold gap-2">
+                                <Trash2 className="w-4 h-4" />
+                                Cleanup
+                            </Button>
+                        )}
                     </CardHeader>
                     <CardContent className="p-8">
                         <div className="space-y-4">
-                            {data?.alerts.map((alert: any, i: number) => (
+                            {data?.alerts?.map((alert: any, i: number) => (
                                 <div key={i} className="flex gap-4 p-5 rounded-3xl bg-orange-500/10 border border-orange-500/20 group hover:border-orange-500/40 transition-all">
                                     <div className="w-8 h-8 rounded-xl bg-orange-500/10 flex items-center justify-center shrink-0">
                                         <AlertCircle className="w-5 h-5 text-orange-500" />
@@ -188,7 +217,7 @@ export default function DashboardPage() {
                                     </div>
                                 </div>
                             ))}
-                            {data?.alerts.length === 0 && (
+                            {(data?.alerts?.length === 0 || !data?.alerts) && (
                                 <div className="flex flex-col items-center justify-center py-16 gap-4">
                                     <div className="w-20 h-20 rounded-full bg-emerald-500/10 flex items-center justify-center">
                                         <CheckCircle2 className="w-10 h-10 text-emerald-500" />

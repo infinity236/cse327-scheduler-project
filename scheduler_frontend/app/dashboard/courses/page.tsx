@@ -6,11 +6,13 @@ import api from '@/lib/api';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Search, BookOpen, Trash2, Edit, X, Check, Layers } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { DeleteConfirmModal } from '@/components/delete-confirm-modal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { EmptyState } from '@/components/empty-state';
 
 const fetcher = (url: string) => api.get(url).then((res) => res.data);
 
@@ -27,13 +29,17 @@ export default function CoursesPage() {
     const departments = deptData?.results || [];
 
     const [isModalOpen, setIsModalOpen] = useState(false);
+    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
     const [editingCourse, setEditingCourse] = useState<any>(null);
+    const [courseToDelete, setCourseToDelete] = useState<any>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
     const [formData, setFormData] = useState({
         course_code: '',
         course_title: '',
         department: '',
         has_theory: true,
-        has_lab: false
+        has_lab: false,
+        target_sections: 1
     });
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -61,14 +67,15 @@ export default function CoursesPage() {
                         course_code: type === 'LAB' ? `${formData.course_code}L` : formData.course_code,
                         course_title: formData.course_title,
                         course_type: type,
-                        department: parseInt(formData.department)
+                        department: parseInt(formData.department),
+                        target_sections: formData.target_sections
                     });
                 }
             }
 
             setIsModalOpen(false);
             setEditingCourse(null);
-            setFormData({ course_code: '', course_title: '', department: '', has_theory: true, has_lab: false });
+            setFormData({ course_code: '', course_title: '', department: '', has_theory: true, has_lab: false, target_sections: 1 });
             mutate();
         } catch (error: any) {
             alert(error.response?.data ? JSON.stringify(error.response.data) : "Failed to save course");
@@ -82,19 +89,24 @@ export default function CoursesPage() {
             course_title: course.course_title,
             department: course.department?.toString() || '',
             has_theory: course.course_type === 'THEORY',
-            has_lab: course.course_type === 'LAB'
+            has_lab: course.course_type === 'LAB',
+            target_sections: course.target_sections || 1
         });
         setIsModalOpen(true);
     };
 
-    const handleDelete = async (id: number) => {
-        if (confirm('Are you sure you want to delete this course component?')) {
-            try {
-                await api.delete(`courses/${id}/`);
-                mutate();
-            } catch (error) {
-                console.error('Failed to delete course', error);
-            }
+    const handleDelete = async () => {
+        if (!courseToDelete) return;
+        setIsDeleting(true);
+        try {
+            await api.delete(`courses/${courseToDelete.id}/`);
+            setIsDeleteModalOpen(false);
+            setCourseToDelete(null);
+            mutate();
+        } catch (error) {
+            console.error('Failed to delete course', error);
+        } finally {
+            setIsDeleting(false);
         }
     };
 
@@ -109,7 +121,7 @@ export default function CoursesPage() {
                     </h1>
                     <p className="text-muted-foreground font-medium">Manage course definitions and departmental associations.</p>
                 </div>
-                <Button onClick={() => { setEditingCourse(null); setFormData({ course_code: '', course_title: '', department: '', has_theory: true, has_lab: false }); setIsModalOpen(true); }} variant="premium" size="lg" className="gap-2">
+                <Button onClick={() => { setEditingCourse(null); setFormData({ course_code: '', course_title: '', department: '', has_theory: true, has_lab: false, target_sections: 1 }); setIsModalOpen(true); }} variant="premium" size="lg" className="gap-2">
                     <Plus className="w-5 h-5" />
                     Add Course
                 </Button>
@@ -140,6 +152,7 @@ export default function CoursesPage() {
                                 <TableHead className="font-black uppercase tracking-widest text-[10px]">Title</TableHead>
                                 <TableHead className="font-black uppercase tracking-widest text-[10px]">Department</TableHead>
                                 <TableHead className="font-black uppercase tracking-widest text-[10px]">Type</TableHead>
+                                <TableHead className="font-black uppercase tracking-widest text-[10px]">Sections</TableHead>
                                 <TableHead className="text-right font-black uppercase tracking-widest text-[10px]">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -158,7 +171,7 @@ export default function CoursesPage() {
                                         <div className="flex items-center gap-2">
                                             <Layers className="w-3.5 h-3.5 text-muted-foreground" />
                                             <span className="px-3 py-1 rounded-full bg-muted border border-border text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                                                {course.department_detail?.code || course.department || 'N/A'}
+                                                {course.department_detail?.name || course.department || 'N/A'}
                                             </span>
                                         </div>
                                     </TableCell>
@@ -172,10 +185,22 @@ export default function CoursesPage() {
                                             {course.course_type}
                                         </span>
                                     </TableCell>
+                                    <TableCell>
+                                        <div className="flex items-center gap-2">
+                                            <div className="px-3 py-1 rounded-lg bg-premium/10 flex items-center justify-center border border-premium/20">
+                                                <span className="text-[10px] font-black tracking-widest text-premium">
+                                                    {course.sections_count || 0} / {course.target_sections || 1}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </TableCell>
                                     <TableCell className="text-right">
                                         <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-all px-4">
                                             <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground" onClick={() => handleEdit(course)}><Edit className="w-4 h-4" /></Button>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-red-500" onClick={() => handleDelete(course.id)}><Trash2 className="w-4 h-4" /></Button>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-red-500" onClick={() => {
+                                                setCourseToDelete(course);
+                                                setIsDeleteModalOpen(true);
+                                            }}><Trash2 className="w-4 h-4" /></Button>
                                         </div>
                                     </TableCell>
                                 </TableRow>
@@ -206,10 +231,10 @@ export default function CoursesPage() {
                         </div>
                     )}
                     {!isLoading && filteredCourses?.length === 0 && (
-                        <div className="py-24 text-center">
-                            <BookOpen className="w-12 h-12 text-muted mx-auto mb-6" />
-                            <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs">No courses found matching your search.</p>
-                        </div>
+                        <EmptyState
+                            icon={BookOpen}
+                            title="No courses found matching your search"
+                        />
                     )}
                 </CardContent>
             </Card>
@@ -251,6 +276,10 @@ export default function CoursesPage() {
                                             <div className="space-y-2">
                                                 <label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Course Title</label>
                                                 <Input required placeholder="e.g. Software Engineering" className="h-12 bg-muted/50" value={formData.course_title} onChange={(e) => setFormData({ ...formData, course_title: e.target.value })} />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Target Sections</label>
+                                                <Input type="number" min="1" required className="h-12 bg-muted/50" value={formData.target_sections} onChange={(e) => setFormData({ ...formData, target_sections: parseInt(e.target.value) || 1 })} />
                                             </div>
                                         </div>
 
@@ -295,6 +324,14 @@ export default function CoursesPage() {
                     </div>
                 )}
             </AnimatePresence>
+            <DeleteConfirmModal
+                isOpen={isDeleteModalOpen}
+                onClose={() => setIsDeleteModalOpen(false)}
+                onConfirm={handleDelete}
+                itemName={courseToDelete ? `${courseToDelete.course_code}: ${courseToDelete.course_title}` : ''}
+                isLoading={isDeleting}
+                description="This will delete the course component and all associated sections and schedules."
+            />
         </div>
     );
 }
