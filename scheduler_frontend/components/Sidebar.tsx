@@ -14,7 +14,8 @@ import {
     Layers,
     ClipboardList,
     Clock9,
-    Radio
+    Radio,
+    Zap
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { cn } from '@/lib/utils';
@@ -27,6 +28,7 @@ export function Sidebar() {
     const adminItems = [
         { name: 'Dashboard', icon: LayoutDashboard, href: '/dashboard', color: 'violet' },
         { name: 'Departments', icon: Layers, href: '/dashboard/departments', color: 'blue' },
+        { name: 'Auto Schedule', icon: Zap, href: '/dashboard/auto-schedule', color: 'purple' },
         { name: 'Schedules', icon: Calendar, href: '/dashboard/schedules', color: 'emerald' },
         { name: 'Courses', icon: BookOpen, href: '/dashboard/courses', color: 'amber' },
         { name: 'Instructors', icon: Users, href: '/dashboard/instructors', color: 'pink' },
