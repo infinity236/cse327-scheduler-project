@@ -56,7 +56,7 @@ export function DeleteConfirmModal({
                         <CardTitle className="text-2xl font-black tracking-tight mt-4">{title}</CardTitle>
                         <CardDescription className="text-muted-foreground font-medium">
                             {description}
-                            {itemName && (
+                            {itemName && itemName.trim() && (
                                 <span className="block mt-2 font-black text-foreground">
                                     Item: <span className="text-red-500">{itemName}</span>
                                 </span>

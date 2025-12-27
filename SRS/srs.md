@@ -33,14 +33,14 @@ for\
 
 The purpose of this Software Requirements Specification (SRS) is to
 define the functional and non-functional requirements for the **Class
-Schedule Management System (CSMS)**. This document serves as a blueprint
+Schedule Management System (Atomic Scheduler)**. This document serves as a blueprint
 for the development team, detailing the system's behavior, constraints,
 and interfaces. It ensures that the final product meets the university's
 need for a conflict-free, structured academic schedule.
 
 ## Scope
 
-The CSMS is designed to assist academic administrators in managing the
+The Atomic Scheduler is designed to assist academic administrators in managing the
 complex task of semester scheduling. The system will:
 
 - Management of academic entities: courses, sections, instructors, and
@@ -74,7 +74,7 @@ managing class schedules.
 
   **Term**     **Definition**
   ------------ ------------------------------------------------------------------------------------------------------
-  CSMS         Class Schedule Management System
+  Atomic Scheduler         Class Schedule Management System
   Timeslot     A fixed time interval on specific days (e.g., ST1 = Sunday & Tuesday 08:00--09:30).
   ST           Sunday-Tuesday day pattern.
   MW           Monday-Wednesday day pattern.
@@ -95,7 +95,7 @@ diagrams.
 
 ## Product Perspective
 
-The CSMS is a web-based application intended to efficiently manage and
+The Atomic Scheduler is a web-based application intended to efficiently manage and
 schedule classes. It serves as a decision-support system for
 administrators, ensuring that the schedules they create are valid and
 conflict-free.
@@ -171,7 +171,7 @@ The core functions of the system include:
 ## Functional Requirements {#subsec:functional-requirements}
 
 Functional requirements specify the essential behaviors and capabilities
-that the CSMS must provide to fulfill its intended purpose. The
+that the Atomic Scheduler must provide to fulfill its intended purpose. The
 following requirements define the core functionality:
 
 ### FR1: Timeslot Management

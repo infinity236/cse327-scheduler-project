@@ -398,7 +398,7 @@ export default function SchedulesPage() {
                                                 size="icon"
                                                 className="opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-red-500"
                                                 onClick={() => {
-                                                    setScheduleToDelete({ id: item.id, section_id: item.section, course_code: item.course_code });
+                                                    setScheduleToDelete({ id: item.id, section_id: item.section, course_code: item.section_detail.course_detail.course_code });
                                                     setIsDeleteModalOpen(true);
                                                 }}
                                             >
@@ -421,7 +421,7 @@ export default function SchedulesPage() {
                     </CardContent>
                 </Card>
             ) : (
-                <div className="space-y-8 animate-in slide-in-from-bottom-4 duration-500">
+                <div className="space-y-8 animate-in fade-in duration-500">
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-end bg-card/10 p-6 rounded-3xl border border-border/20 backdrop-blur-sm">
                         <div className="md:col-span-3 space-y-2">
                             <label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Academic Building</label>
@@ -723,19 +723,11 @@ export default function SchedulesPage() {
                     </div>
                 )}
             </AnimatePresence>
-            <DeleteConfirmModal 
+            <DeleteConfirmModal
                 isOpen={isDeleteModalOpen}
                 onClose={() => setIsDeleteModalOpen(false)}
                 onConfirm={handleDelete}
-                itemName={scheduleToDelete ? `${scheduleToDelete.course_code} Session` : ''}
-                isLoading={isDeleting}
-                description="This will remove the class session from the master schedule."
-            />
-            <DeleteConfirmModal 
-                isOpen={isDeleteModalOpen}
-                onClose={() => setIsDeleteModalOpen(false)}
-                onConfirm={handleDelete}
-                itemName={scheduleToDelete ? `${scheduleToDelete.course_code} Session` : ''}
+                itemName={scheduleToDelete ? `${scheduleToDelete.course_code}` : ''}
                 isLoading={isDeleting}
                 description="This will remove the class session from the master schedule."
             />

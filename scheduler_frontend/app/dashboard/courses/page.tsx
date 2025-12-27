@@ -189,7 +189,7 @@ export default function CoursesPage() {
                                         <div className="flex items-center gap-2">
                                             <div className="px-3 py-1 rounded-lg bg-premium/10 flex items-center justify-center border border-premium/20">
                                                 <span className="text-[10px] font-black tracking-widest text-premium">
-                                                    {course.sections_count || 0} / {course.target_sections || 1}
+                                                    {course.assigned_sections_count || 0}
                                                 </span>
                                             </div>
                                         </div>
@@ -279,7 +279,7 @@ export default function CoursesPage() {
                                             </div>
                                             <div className="space-y-2">
                                                 <label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Target Sections</label>
-                                                <Input type="number" min="1" required className="h-12 bg-muted/50" value={formData.target_sections} onChange={(e) => setFormData({ ...formData, target_sections: parseInt(e.target.value) || 1 })} />
+                                                <Input type="number" min="0" required className="h-12 bg-muted/50" value={formData.target_sections} onChange={(e) => setFormData({ ...formData, target_sections: parseInt(e.target.value) || 0 })} />
                                             </div>
                                         </div>
 

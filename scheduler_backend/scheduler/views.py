@@ -274,8 +274,8 @@ class OTPLoginView(APIView):
         )
 
         # Sending actual email
-        subject = "Your Verification Code - CSMS"
-        message = f"Hello,\n\nYour one-time verification code is: {otp}\n\nThis code will expire in 10 minutes.\n\nBest regards,\nCSMS Team"
+        subject = "Your Verification Code - Atomic Scheduler"
+        message = f"Hello,\n\nYour one-time verification code is: {otp}\n\nThis code will expire in 10 minutes.\n\nBest regards,\nAtomic Scheduler Team"
         from_email = settings.EMAIL_HOST_USER
 
         try:
@@ -544,13 +544,18 @@ class AutoScheduleView(APIView):
         # 2. Format data for `SchedulerInput`
         # First, calculate how many sections we need for each course based on instructor preferences
         course_section_demand = {}  # course_id -> total sections needed
-        
+
         # Get all instructor preferences to calculate demand (including LAB courses)
-        all_preferences = InstructorCoursePreference.objects.select_related('course', 'instructor')
+        all_preferences = InstructorCoursePreference.objects.select_related(
+            "course", "instructor"
+        )
         for pref in all_preferences:
             if pref.course.id in [c.id for c in courses]:
                 # Sum up all sections requested by all instructors for this course
-                course_section_demand[pref.course.id] = course_section_demand.get(pref.course.id, 0) + pref.number_of_sections_to_take
+                course_section_demand[pref.course.id] = (
+                    course_section_demand.get(pref.course.id, 0)
+                    + pref.number_of_sections_to_take
+                )
 
         # Expand courses to sections based on demand
         sections_data = []
@@ -563,10 +568,12 @@ class AutoScheduleView(APIView):
             demand = course_section_demand.get(course.id, 0)
             if demand == 0:
                 demand = course.target_sections if course.target_sections > 0 else 1
-            
+
             # Debug: Log course processing
-            print(f"Processing {course.course_code} ({course.course_type}): {demand} sections needed")
-            
+            print(
+                f"Processing {course.course_code} ({course.course_type}): {demand} sections needed"
+            )
+
             # Create sections for this course (whether THEORY or LAB)
             for i in range(1, demand + 1):
                 section_counter += 1
@@ -609,12 +616,12 @@ class AutoScheduleView(APIView):
         rooms_data = [
             {"id": r.id, "type": r.room_type, "capacity": r.capacity} for r in rooms
         ]
-        
+
         # Debug: Log room availability by type
         theory_rooms = sum(1 for r in rooms_data if r["type"] == "THEORY")
         lab_rooms = sum(1 for r in rooms_data if r["type"] == "LAB")
         print(f"Available rooms - THEORY: {theory_rooms}, LAB: {lab_rooms}")
-        
+
         timeslots_data = [
             {"id": t.id, "code": t.code, "day_pattern": t.day_pattern}
             for t in timeslots
@@ -629,7 +636,9 @@ class AutoScheduleView(APIView):
         )
 
         # 3. Run Solver
-        print(f"Solving for {len(sections_data)} sections across {len(courses)} courses")
+        print(
+            f"Solving for {len(sections_data)} sections across {len(courses)} courses"
+        )
         solver = ConstraintSolver(input_data)
         success, assignments, messages = solver.solve()
         print(f"Solver completed: {len(assignments)} assignments made")
@@ -718,7 +727,7 @@ class AutoScheduleView(APIView):
 
 class CommitScheduleView(APIView):
     permission_classes = [permissions.IsAdminUser]
-    
+
     def post(self, request):
         """Save the generated schedule to database."""
         schedule_data = request.data.get("schedule", [])
@@ -734,9 +743,13 @@ class CommitScheduleView(APIView):
         for entry in schedule_data:
             try:
                 # Skip unassigned entries
-                if not entry.get("instructor_id") or not entry.get("room_id") or not entry.get("timeslot_id"):
+                if (
+                    not entry.get("instructor_id")
+                    or not entry.get("room_id")
+                    or not entry.get("timeslot_id")
+                ):
                     continue
-                
+
                 # 2. Re-create Section
                 # We try get_or_create to be safe if client sends duplicates or partials
                 section, _ = Section.objects.get_or_create(

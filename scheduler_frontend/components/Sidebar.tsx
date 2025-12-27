@@ -56,7 +56,7 @@ export function Sidebar() {
                         <Radio className="w-5 h-5" />
                     </motion.div>
                     <div>
-                        <span className="text-xl font-black tracking-tight text-foreground">CSMS</span>
+                        <span className="text-xl font-black tracking-tight text-foreground">Atomic Scheduler</span>
                         <p className="text-[11px] text-muted-foreground font-medium -mt-0.5">Schedule Control</p>
                     </div>
                 </Link>
@@ -65,10 +65,12 @@ export function Sidebar() {
             <div className="px-4 py-4">
                 <div className="rounded-2xl border border-border/50 bg-muted/50 p-3 flex items-center gap-3">
                     <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-black text-sm">
-                        {user?.username?.charAt(0).toUpperCase() || 'U'}
+                        {user?.initial || user?.name?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || 'U'}
                     </div>
                     <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-foreground truncate">{user?.username || 'User'}</p>
+                        <p className="text-sm font-semibold text-foreground truncate">
+                            {user?.is_admin ? (user?.name || user?.email || 'Admin') : (user?.initial || user?.name || 'Instructor')}
+                        </p>
                         <p className="text-[11px] text-muted-foreground font-semibold uppercase tracking-wide">
                             {user?.is_admin ? 'Administrator' : 'Instructor'}
                         </p>

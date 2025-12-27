@@ -88,7 +88,7 @@ export default function InstructorsPage() {
             department: instructor.department?.toString() || '',
             expertise: instructor.expertise || [],
             preferred_timeslots: instructor.preferred_timeslots || [],
-            course_preferences_data: instructor.course_preferences?.map((p: any) => ({ course_id: p.course, preferred_sections: p.preferred_sections })) || []
+            course_preferences_data: instructor.course_preferences?.map((p: any) => ({ course_id: p.course, number_of_sections_to_take: p.number_of_sections_to_take })) || []
         });
         setIsModalOpen(true);
     };
@@ -105,7 +105,7 @@ export default function InstructorsPage() {
                 // Qualified but not preferred -> Add to preferred
                 return {
                     ...prev,
-                    course_preferences_data: [...prev.course_preferences_data, { course_id: courseId, preferred_sections: 1 }]
+                    course_preferences_data: [...prev.course_preferences_data, { course_id: courseId, number_of_sections_to_take: 1 }]
                 };
             } else {
                 // Qualified and Preferred -> Remove both
@@ -122,7 +122,7 @@ export default function InstructorsPage() {
         setFormData(prev => ({
             ...prev,
             course_preferences_data: prev.course_preferences_data.map(p =>
-                p.course_id === courseId ? { ...p, preferred_sections: count } : p
+                p.course_id === courseId ? { ...p, number_of_sections_to_take: count } : p
             )
         }));
     };
@@ -217,7 +217,7 @@ export default function InstructorsPage() {
                                         <div className="flex flex-wrap gap-1 max-w-[200px]">
                                             {instructor.course_preferences?.map((p: any) => (
                                                 <Badge key={p.id} variant="secondary" className="text-[8px] font-black uppercase">
-                                                    {p.course_detail.course_code} ({p.preferred_sections})
+                                                    {p.course_detail.course_code} ({p.number_of_sections_to_take})
                                                 </Badge>
                                             ))}
                                             {instructor.preferred_timeslots_detail?.map((t: any) => (
@@ -289,11 +289,11 @@ export default function InstructorsPage() {
                                         <div className="grid grid-cols-2 gap-4">
                                             <div className="space-y-2">
                                                 <label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Full Name</label>
-                                                <Input required className="h-12 bg-muted/50" placeholder="e.g. Dr. John Doe" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
+                                                <Input required className="h-12 bg-muted/50" placeholder="e.g. Dr. Younus" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} />
                                             </div>
                                             <div className="space-y-2">
                                                 <label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Initial</label>
-                                                <Input required className="h-12 bg-muted/50" placeholder="e.g. JD" value={formData.initial} onChange={(e) => setFormData({ ...formData, initial: e.target.value })} />
+                                                <Input required className="h-12 bg-muted/50" placeholder="e.g. YUN" value={formData.initial} onChange={(e) => setFormData({ ...formData, initial: e.target.value })} />
                                             </div>
                                         </div>
                                         <div className="grid grid-cols-2 gap-4">
@@ -303,7 +303,7 @@ export default function InstructorsPage() {
                                             </div>
                                             <div className="space-y-2">
                                                 <label className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground ml-1">Work Email</label>
-                                                <Input type="email" required className="h-12 bg-muted/50" placeholder="e.g. j.doe@university.edu" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} />
+                                                <Input type="email" required className="h-12 bg-muted/50" placeholder="e.g. unus@northsouth.edu" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} />
                                             </div>
                                         </div>
                                         <div className="space-y-2">
@@ -388,7 +388,7 @@ export default function InstructorsPage() {
                                                                                         min="1"
                                                                                         max="10"
                                                                                         className="h-6 w-12 text-[10px] font-black text-center p-0"
-                                                                                        value={pref.preferred_sections}
+                                                                                    value={pref.number_of_sections_to_take}
                                                                                         onChange={(e) => updatePreferredSections(course.id, parseInt(e.target.value) || 1)}
                                                                                     />
                                                                                 </div>

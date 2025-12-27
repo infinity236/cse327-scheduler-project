@@ -30,6 +30,9 @@ class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
             "name": self.user.instructor_profile.name
             if hasattr(self.user, "instructor_profile")
             else self.user.username,
+            "initial": self.user.instructor_profile.initial
+            if hasattr(self.user, "instructor_profile")
+            else None,
             "instructor_id": self.user.instructor_profile.id
             if hasattr(self.user, "instructor_profile")
             else None,
@@ -66,7 +69,7 @@ class CourseSerializer(serializers.ModelSerializer):
 
 class InstructorCoursePreferenceSerializer(serializers.ModelSerializer):
     course_detail = CourseSerializer(source="course", read_only=True)
-    
+
     class Meta:
         model = InstructorCoursePreference
         fields = ["id", "course", "course_detail", "number_of_sections_to_take"]

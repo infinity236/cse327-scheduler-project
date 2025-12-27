@@ -37,7 +37,7 @@ export default function PreferencesPage() {
                 preferred_timeslots: profile.preferred_timeslots || [],
                 course_preferences_data: profile.course_preferences?.map((p: any) => ({
                     course_id: p.course,
-                    preferred_sections: p.preferred_sections
+                    number_of_sections_to_take: p.number_of_sections_to_take
                 })) || []
             });
         }
@@ -62,7 +62,7 @@ export default function PreferencesPage() {
             } else if (!isPreferred) {
                 return {
                     ...prev,
-                    course_preferences_data: [...prev.course_preferences_data, { course_id: courseId, preferred_sections: 1 }]
+                    course_preferences_data: [...prev.course_preferences_data, { course_id: courseId, number_of_sections_to_take: 1 }]
                 };
             } else {
                 return {
@@ -78,7 +78,7 @@ export default function PreferencesPage() {
         setFormData(prev => ({
             ...prev,
             course_preferences_data: prev.course_preferences_data.map(p =>
-                p.course_id === courseId ? { ...p, preferred_sections: count } : p
+                p.course_id === courseId ? { ...p, number_of_sections_to_take: count } : p
             )
         }));
     };
@@ -162,7 +162,7 @@ export default function PreferencesPage() {
                         <div>
                             <p className="text-[10px] font-black uppercase text-muted-foreground tracking-wider">Total Sections</p>
                             <p className="text-2xl font-black tracking-tight">
-                                {formData.course_preferences_data.reduce((acc, curr) => acc + (curr.preferred_sections || 0), 0)}
+                                {formData.course_preferences_data.reduce((acc, curr) => acc + (curr.number_of_sections_to_take || 0), 0)}
                             </p>
                         </div>
                     </CardContent>
@@ -263,7 +263,7 @@ export default function PreferencesPage() {
                                                                         min="1"
                                                                         max="8"
                                                                         className="h-8 w-16 text-xs font-black text-center bg-background border-border/40 focus-visible:ring-primary/20"
-                                                                        value={pref.preferred_sections}
+                                                                        value={pref.number_of_sections_to_take}
                                                                         onChange={(e) => updatePreferredSections(course.id, parseInt(e.target.value) || 1)}
                                                                     />
                                                                 </div>

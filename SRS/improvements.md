@@ -1,6 +1,6 @@
 # SRS Improvements and PlantUML Diagrams
 
-This document contains suggested modifications to the SRS and updated PlantUML diagrams for the Class Schedule Management System (CSMS).
+This document contains suggested modifications to the SRS and updated PlantUML diagrams for the Class Schedule Management System (Atomic Scheduler).
 
 ## Suggested SRS Modifications
 
@@ -18,7 +18,7 @@ left to right direction
 actor "Administrator" as Admin
 actor "Instructor" as Inst
 
-rectangle "CSMS System" {
+rectangle "Atomic Scheduler System" {
   usecase "Authenticate (JWT)" as UC1
   usecase "Manage Resources (CRUD Courses, Rooms, Instructors)" as UC2
   usecase "Construct Schedule (with Conflict Detection)" as UC3

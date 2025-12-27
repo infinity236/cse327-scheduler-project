@@ -5,7 +5,7 @@ import { Toaster } from "sonner";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "CSMS - Class Schedule Management System",
+  title: "Atomic Scheduler - Class Schedule Management System",
   description: "Next-gen university scheduling platform",
 };
 

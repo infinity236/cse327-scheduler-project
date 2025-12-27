@@ -100,19 +100,7 @@ export default function DashboardPage() {
                     <p className="text-muted-foreground font-medium">{user?.is_admin ? 'Real-time occupancy metrics and resource allocation.' : 'Overview of your assigned sections and requests.'}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                    {user?.is_admin && (
-                        <Button
-                            variant="outline"
-                            className="h-12 px-6 rounded-2xl border-border/50 bg-background/50 backdrop-blur-sm font-bold gap-4 group"
-                            onClick={() => setIsSearchOpen(true)}
-                        >
-                            <Search className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                            <span className="text-muted-foreground">Quick Search...</span>
-                            <kbd className="hidden sm:inline-flex h-5 items-center gap-1 rounded border border-border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
-                                <Command className="w-3 h-3" />K
-                            </kbd>
-                        </Button>
-                    )}
+                    
                     {user?.is_admin && (
                         <Link href="/dashboard/schedules">
                             <Button variant="premium" className="h-12 px-6 rounded-2xl font-bold gap-2">
