@@ -555,9 +555,12 @@ def seed_data():
             if len(course_data) > 2
             else ("LAB" if c_code.endswith("L") else "THEORY")
         )
-        c_type = (
-            c_type_raw.upper() if c_type_raw.upper() in ["THEORY", "LAB"] else "THEORY"
-        )
+        # Normalize course type to THEORY or LAB only (PROJECT maps to THEORY)
+        c_type = "THEORY"
+        if c_type_raw.upper() == "LAB":
+            c_type = "LAB"
+        elif c_type_raw.upper() in ["PROJECT", "THEORY"]:
+            c_type = "THEORY"
 
         # Determine department
         dept_id = "42"  # Default to CSE if unknown
@@ -566,12 +569,16 @@ def seed_data():
                 dept_id = d_code
                 break
 
+        # Determine STEM status
+        is_stem = c_code.startswith(("CSE", "CEE", "EEE", "ETE", "BBT", "MIC"))
+
         Course.objects.get_or_create(
             course_code=c_code,
             defaults={
                 "course_title": c_title,
                 "course_type": c_type,
                 "department": departments.get(dept_id),
+                "is_stem": is_stem,
             },
         )
 
@@ -1333,8 +1340,34 @@ def seed_data():
                 },
             )
 
+    # 6. Create sections for courses
+    print("📚 Creating course sections...")
+    for course in Course.objects.all():
+        # Assign target sections based on course type and department
+        if course.course_type == "LAB":
+            num_sections = 1  # Most labs have 1 section
+        elif course.is_stem:
+            num_sections = 2  # STEM theory courses typically have 2 sections
+        else:
+            num_sections = 1  # Other courses have 1 section
+
+        course.target_sections = num_sections
+        course.save()
+
+        # Create the sections
+        for section_num in range(1, num_sections + 1):
+            Section.objects.get_or_create(
+                course=course,
+                section_number=section_num,
+            )
+
     print(
-        f"✅ Seeding complete! Added {Room.objects.count()} rooms, {Course.objects.count()} courses, and {Instructor.objects.count()} instructors."
+        f"✅ Seeding complete!\n"
+        f"   ✓ {Room.objects.count()} rooms created\n"
+        f"   ✓ {Department.objects.count()} departments created\n"
+        f"   ✓ {Course.objects.count()} courses created\n"
+        f"   ✓ {Section.objects.count()} course sections created\n"
+        f"   ✓ {Instructor.objects.count()} instructors created"
     )
 
 

@@ -255,11 +255,17 @@ class OTPLoginView(APIView):
 
         try:
             user = User.objects.get(email=email)
+            # If user exists but is not linked to an instructor, try to link it
+            if not hasattr(user, "instructor_profile"):
+                instructor = Instructor.objects.filter(email=email).first()
+                if instructor:
+                    instructor.user = user
+                    instructor.save()
         except User.DoesNotExist:
             instructor = Instructor.objects.filter(email=email).first()
             if instructor:
-                username = email.split("@")[0]
-                user = User.objects.create_user(username=username, email=email)
+                # Use email as username to ensure uniqueness
+                user = User.objects.create_user(username=email, email=email)
                 instructor.user = user
                 instructor.save()
             else:

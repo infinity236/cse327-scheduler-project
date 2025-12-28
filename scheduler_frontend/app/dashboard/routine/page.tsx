@@ -31,15 +31,15 @@ interface ScheduleEntry {
 }
 
 // Day mapping - Friday to Thursday
-const DAYS = ['F', 'S', 'T', 'M', 'W', 'R', 'A'] as const;
+const DAYS = ['F', 'A', 'S', 'M', 'T', 'W', 'R'] as const;
 const DAY_NAMES: Record<string, string> = {
     'F': 'Friday',
-    'S': 'Saturday',
-    'T': 'Sunday',
+    'S': 'Sunday',
+    'T': 'Tuesday',
     'M': 'Monday',
     'W': 'Wednesday',
     'R': 'Thursday',
-    'A': 'Tuesday'
+    'A': 'Saturday'
 };
 
 // Helper to check if a day pattern contains a specific day
