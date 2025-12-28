@@ -168,3 +168,10 @@ See the following files for detailed information:
 
 - **[Final SRS Document v2.pdf](Final%20SRS%20Document%20v2.pdf)** - Complete requirements, features, and system design
 - **[SRS Submission 1.pdf](SRS_Submission%201.pdf)** - Initial project documentation
+
+
+## Video Walkthrough
+
+https://github.com/user-attachments/assets/f24a97db-31ad-4545-ae6a-bf2639aefb57
+
+
