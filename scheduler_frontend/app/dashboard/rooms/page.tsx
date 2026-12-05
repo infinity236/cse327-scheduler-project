@@ -21,7 +21,19 @@ export default function RoomsPage() {
     const [page, setPage] = useState(0);
     const limit = 50;
 
-    const { data, mutate, isLoading } = useSWR(`rooms/?limit=${limit}&offset=${page * limit}${searchQuery ? `&search=${searchQuery}` : ''}`, fetcher);
+    const searchParams = new URLSearchParams({
+        limit: String(limit),
+        offset: String(page * limit),
+    });
+
+    if (searchQuery.trim()) {
+        searchParams.set('search', searchQuery.trim());
+    }
+
+    const { data, mutate, isLoading } = useSWR(
+        `rooms/?${searchParams.toString()}`,
+        fetcher
+    );
     const rooms = data?.results || [];
     const totalCount = data?.count || 0;
 
@@ -103,7 +115,10 @@ export default function RoomsPage() {
                                 placeholder="Search by building or room (e.g. SAC503)..."
                                 className="pl-11 h-12 bg-background/50 border-input focus-visible:ring-primary/20"
                                 value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
+                                onChange={(e) => {
+                                    setSearchQuery(e.target.value);
+                                    setPage(0);
+                                }}
                             />
                         </div>
                     </div>
